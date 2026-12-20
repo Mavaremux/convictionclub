@@ -581,6 +581,31 @@ html.no-js .reveal, html.no-js .reveal-media { opacity: 1; transform: none; }
 .wear-track::-webkit-scrollbar { display: none; }
 .wear-slide { flex: 0 0 82%; aspect-ratio: 3 / 4; scroll-snap-align: start; background: var(--black-3); border: 1px solid var(--w-line); border-radius: var(--radius); overflow: hidden; }
 .wear-slide img, .wear-thumb img, .wear-summary__img { object-position: center top; }
+/* Zoom sutil (12%–15%) enfocado a las camisas roja y negra sin alterar rutas ni layout */
+.wear-slide img.wear-img--focus-red,
+.wear-thumb img.wear-img--focus-red {
+  object-position: 48% 72%;
+  transform: scale(1.15);
+  transform-origin: 48% 85%;
+}
+.wear-slide img.wear-img--focus-black,
+.wear-thumb img.wear-img--focus-black {
+  object-position: 54% 65%;
+  transform: scale(1.12);
+  transform-origin: 54% 78%;
+}
+/* Zoom enfocado a la camisa azul (recorta pared superior, borde izquierdo y camisa gris inferior) */
+.wear-slide img.wear-img--focus-blue,
+.wear-thumb img.wear-img--focus-blue {
+  transform: scale(1.48);
+  transform-origin: 22% 72%;
+}
+/* Zoom enfocado en la camisa gris (recorta aire superior e izquierdo manteniendo manga completa y nitidez) */
+.wear-slide img.wear-img--focus-gray,
+.wear-thumb img.wear-img--focus-gray {
+  transform: scale(1.38);
+  transform-origin: 98% 100%;
+}
 .wear-slide[data-img-broken="1"]::after {
   content: "Imagen no disponible";
   display: grid; place-items: center; height: 100%;
