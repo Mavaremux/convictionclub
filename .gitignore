@@ -1,0 +1,19 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs y temporales
+*.log
+*.tmp
+*.bak
+.cache/
+
+# Si llegas a usar herramientas de build / dependencias en el futuro
+node_modules/
+.vercel/
+dist/

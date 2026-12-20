@@ -1,357 +1,209 @@
-/* ─────────────────────────────────────────
-   CONVICTION — script.js
-   Discipline is identity.
-───────────────────────────────────────── */
+/* Conviction Club — script.js (ES6+, 0 libs)
+   Header, menú móvil, reveal, modales de coaching y formulario de aplicación */
+(() => {
+  'use strict';
 
-'use strict';
+  const WHATSAPP = '584123074064';
+  const COMMIT_WORD = 'CONVICTION';
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const clean = (v, max = 120) =>
+    String(v ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
-/* ── HEADER SCROLL STATE ── */
-const header = document.querySelector('[data-header]');
+  const initHeader = () => {
+    const header = $('[data-header]');
+    const onScroll = () => header?.classList.toggle('scrolled', window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
-function setHeader() {
-  if (header) header.classList.toggle('scrolled', window.scrollY > 28);
-}
-setHeader();
-window.addEventListener('scroll', setHeader, { passive: true });
+    const toggle = $('[data-menu-toggle]');
+    const menu = $('[data-mobile-menu]');
+    if (!toggle || !menu) return;
 
-/* ── MOBILE MENU ── */
-const menuToggle  = document.querySelector('[data-menu-toggle]');
-const mobileMenu  = document.querySelector('[data-mobile-menu]');
-
-if (menuToggle && mobileMenu) {
-  menuToggle.addEventListener('click', () => {
-    const isOpen = mobileMenu.classList.toggle('open');
-    menuToggle.classList.toggle('active', isOpen);
-    menuToggle.setAttribute('aria-expanded', String(isOpen));
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-  });
-
-  mobileMenu.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', () => {
-      mobileMenu.classList.remove('open');
-      menuToggle.classList.remove('active');
-      menuToggle.setAttribute('aria-expanded', 'false');
+    const closeMenu = () => {
+      menu.classList.remove('open');
+      toggle.classList.remove('active');
+      toggle.setAttribute('aria-expanded', 'false');
       document.body.style.overflow = '';
+    };
+
+    toggle.addEventListener('click', () => {
+      const open = !menu.classList.contains('open');
+      menu.classList.toggle('open', open);
+      toggle.classList.toggle('active', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      document.body.style.overflow = open ? 'hidden' : '';
     });
-  });
-}
 
-/* ── SCROLL REVEAL — IntersectionObserver ── */
-const revealObserver = new IntersectionObserver(
-  (entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-
-      const el = entry.target;
-
-      // stagger siblings inside a parent marked reveal-stagger
-      const staggerParent = el.closest('.reveal-stagger');
-      if (staggerParent) {
-        const siblings = [...staggerParent.querySelectorAll('.reveal, .reveal-media')];
-        const idx = siblings.indexOf(el);
-        el.style.transitionDelay = `${idx * 0.1}s`;
-      }
-
-      el.classList.add('is-visible');
-      revealObserver.unobserve(el);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menu.classList.contains('open')) closeMenu();
     });
-  },
-  { threshold: 0.09, rootMargin: '0px 0px -56px 0px' }
-);
+  };
 
-document.querySelectorAll('.reveal, .reveal-media').forEach((el) => {
-  revealObserver.observe(el);
-});
-
-/* ── HERO IMAGE KEN BURNS ── */
-const heroImg = document.querySelector('.hero-media img');
-if (heroImg) {
-  heroImg.addEventListener('load', () => heroImg.classList.add('loaded'), { once: true });
-  if (heroImg.complete) heroImg.classList.add('loaded');
-}
-
-/* ── SMOOTH SCROLL — natural easing for anchor links ── */
-document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-  anchor.addEventListener('click', (e) => {
-    const targetId = anchor.getAttribute('href');
-    if (!targetId || targetId === '#') return;
-
-    const target = document.querySelector(targetId);
-    if (!target) return;
-
-    e.preventDefault();
-
-    const headerH = header ? header.offsetHeight : 0;
-    const targetY = target.getBoundingClientRect().top + window.scrollY - headerH;
-
-    smoothScrollTo(targetY, 900);
-  });
-});
-
-function smoothScrollTo(target, duration) {
-  const start     = window.scrollY;
-  const distance  = target - start;
-  let   startTime = null;
-
-  function ease(t) {
-    // cubic ease-in-out for natural feel
-    return t < 0.5
-      ? 4 * t * t * t
-      : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  }
-
-  function step(timestamp) {
-    if (!startTime) startTime = timestamp;
-    const elapsed  = timestamp - startTime;
-    const progress = Math.min(elapsed / duration, 1);
-    window.scrollTo(0, start + distance * ease(progress));
-    if (progress < 1) requestAnimationFrame(step);
-  }
-
-  requestAnimationFrame(step);
-}
-
-/* ── SUBTLE PARALLAX on image sections ── */
-(function initParallax() {
-  const targets = document.querySelectorAll(
-    '.hero-media, .image-quote > img, .contact-photo img'
-  );
-  if (!targets.length) return;
-
-  // disable on mobile for perf
-  const mq = window.matchMedia('(min-width: 900px) and (prefers-reduced-motion: no-preference)');
-
-  function onScroll() {
-    if (!mq.matches) return;
-
-    targets.forEach((el) => {
-      const rect   = el.closest('section, .hero') ?
-        el.closest('section, .hero').getBoundingClientRect() :
-        el.getBoundingClientRect();
-      const vh     = window.innerHeight;
-      const inView = rect.top < vh && rect.bottom > 0;
-      if (!inView) return;
-
-      const ratio = (rect.top - vh) / (vh + rect.height);   // -1 to 1
-      const shift = ratio * 40;                               // max 40px shift
-      el.style.transform = `translateY(${shift}px)`;
-    });
-  }
-
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-})();
-
-/* ── TICKER — pause on hover ── */
-const ticker = document.querySelector('.ticker-track');
-if (ticker) {
-  const parent = ticker.parentElement;
-  parent.addEventListener('mouseenter', () => ticker.style.animationPlayState = 'paused');
-  parent.addEventListener('mouseleave', () => ticker.style.animationPlayState = 'running');
-}
-
-/* ── SERVICE CARDS — keyboard accessibility ── */
-document.querySelectorAll('.service-card').forEach((card) => {
-  card.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      card.click();
+  const initReveal = () => {
+    const heroImg = $('.hero-media img');
+    if (heroImg) {
+      if (heroImg.complete) heroImg.classList.add('loaded');
+      else heroImg.addEventListener('load', () => heroImg.classList.add('loaded'), { once: true });
     }
-  });
-});
 
-/* ── CONTACT FORM → WHATSAPP ── */
-const form = document.querySelector('[data-application-form]');
-const note = document.querySelector('[data-form-note]');
+    const els = $$('.reveal, .reveal-media');
+    if (!els.length) return;
 
-if (form && note) {
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
 
-    const data   = new FormData(form);
-    const phone  = '584123074064';
-    const msg    =
-      `Hola Conviction, quiero aplicar al coaching.\n\n` +
-      `*Nombre:* ${data.get('name')}\n` +
-      `*Email:* ${data.get('email')}\n` +
-      `*Objetivo principal:* ${data.get('goal')}\n\n` +
-      `*¿Qué quiero cambiar?*\n${data.get('message')}`;
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          en.target.classList.add('is-visible');
+          io.unobserve(en.target);
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -6% 0px' }
+    );
 
-    note.textContent = 'Abriendo WhatsApp…';
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
-  });
-}
+    els.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96) el.classList.add('is-visible');
+      else io.observe(el);
+    });
+  };
 
-/* ── 02 COACHING LEAD MODALS & MAILTO ── */
-function construirMailto(ruta, datos) {
-  const asunto = `Aplicación Conviction — ${ruta}`;
-  const cuerpo =
-    `Nombre: ${datos.nombre} ${datos.apellido}%0D%0A` +
-    `Correo: ${datos.correo}%0D%0A` +
-    `Teléfono: ${datos.telefono}%0D%0A` +
-    `Ruta elegida: ${ruta}`;
-  return `mailto:cvnclubb@gmail.com?subject=${encodeURIComponent(asunto)}&body=${cuerpo}`;
-}
+  const initCoachingModals = () => {
+    let lastTrigger = null;
 
-let activeTrigger = null;
+    const openModal = (id, trigger) => {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      lastTrigger = trigger || document.activeElement;
+      modal.hidden = false;
+      modal.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => modal.classList.add('is-open'));
+      document.body.style.overflow = 'hidden';
+      $('input[name="nombre"]', modal)?.focus();
+    };
 
-function closeAllCoachingModals(restoreFocus = true) {
-  const openModals = document.querySelectorAll('.coaching-modal.is-open');
-  openModals.forEach((modal) => {
-    modal.classList.remove('is-open');
-    setTimeout(() => {
-      modal.setAttribute('hidden', '');
+    const closeModal = (modal) => {
+      if (!modal) return;
+      modal.classList.remove('is-open');
       modal.setAttribute('aria-hidden', 'true');
-    }, 240);
-  });
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        if (!modal.classList.contains('is-open')) modal.hidden = true;
+      }, 220);
+      lastTrigger?.focus?.();
+    };
 
-  document.body.style.overflow = '';
+    $$('[data-open-modal]').forEach((card) => {
+      const id = card.dataset.openModal;
+      card.addEventListener('click', () => openModal(id, card));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openModal(id, card);
+        }
+      });
+    });
 
-  if (restoreFocus && activeTrigger) {
-    activeTrigger.focus();
-    activeTrigger = null;
-  }
-}
+    $$('.coaching-modal').forEach((modal) => {
+      $$('[data-close-modal]', modal).forEach((btn) =>
+        btn.addEventListener('click', () => closeModal(modal))
+      );
 
-function openCoachingModal(modalId, triggerEl) {
-  const targetModal = document.getElementById(modalId);
-  if (!targetModal) return;
+      const form = $('.modal-form', modal);
+      const commitInput = $('.modal-commit-input', modal);
+      const hint = $('.modal-hint', modal);
+      const submitBtn = $('.modal-submit-btn', modal);
+      const note = $('.modal-confirm-note', modal);
+      if (!form || !commitInput || !submitBtn) return;
 
-  // Ensure only one modal is open at a time
-  closeAllCoachingModals(false);
-
-  activeTrigger = triggerEl || null;
-
-  targetModal.removeAttribute('hidden');
-  targetModal.setAttribute('aria-hidden', 'false');
-  document.body.style.overflow = 'hidden';
-
-  requestAnimationFrame(() => {
-    targetModal.classList.add('is-open');
-  });
-
-  const firstInput = targetModal.querySelector('input[name="nombre"]');
-  if (firstInput) {
-    setTimeout(() => firstInput.focus(), 80);
-  }
-}
-
-function closeCoachingModal(modal) {
-  if (!modal) return;
-  modal.classList.remove('is-open');
-  setTimeout(() => {
-    modal.setAttribute('hidden', '');
-    modal.setAttribute('aria-hidden', 'true');
-  }, 240);
-
-  const stillOpen = document.querySelectorAll('.coaching-modal.is-open');
-  if (stillOpen.length <= 1) {
-    document.body.style.overflow = '';
-  }
-
-  if (activeTrigger) {
-    activeTrigger.focus();
-    activeTrigger = null;
-  }
-}
-
-// Triggers on .service-arrow buttons
-document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
-  trigger.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const modalId = trigger.getAttribute('data-open-modal');
-    openCoachingModal(modalId, trigger);
-  });
-});
-
-// Close buttons and overlay backdrops
-document.querySelectorAll('.coaching-modal [data-close-modal]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const modal = btn.closest('.coaching-modal');
-    if (modal) closeCoachingModal(modal);
-  });
-});
-
-// ESC key to close
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
-    const openModal = document.querySelector('.coaching-modal.is-open');
-    if (openModal) closeCoachingModal(openModal);
-  }
-});
-
-// Per-modal form & commitment validation
-document.querySelectorAll('.coaching-modal').forEach((modal) => {
-  const formEl = modal.querySelector('.modal-form');
-  if (!formEl) return;
-
-  const commitInput = formEl.querySelector('.modal-commit-input');
-  const submitBtn   = formEl.querySelector('.modal-submit-btn');
-  const hintEl      = formEl.querySelector('.modal-hint');
-  const noteEl      = formEl.querySelector('.modal-confirm-note');
-
-  function checkCommitment() {
-    if (!commitInput || !submitBtn) return false;
-    const value = commitInput.value.trim().toUpperCase();
-    const isValid = value === 'CONVICTION';
-
-    if (isValid) {
-      submitBtn.removeAttribute('disabled');
-      if (hintEl) {
-        hintEl.textContent = '✓ Compromiso verificado.';
-        hintEl.classList.add('is-valid');
-      }
-    } else {
-      submitBtn.setAttribute('disabled', 'true');
-      if (hintEl) {
-        hintEl.textContent = 'Escribe "CONVICTION" para desbloquear tu aplicación.';
-        hintEl.classList.remove('is-valid');
-      }
-    }
-    return isValid;
-  }
-
-  if (commitInput) {
-    commitInput.addEventListener('input', checkCommitment);
-  }
-
-  if (submitBtn) {
-    submitBtn.addEventListener('click', () => {
-      // 1. Native required/type/pattern validation
-      if (!formEl.checkValidity()) {
-        formEl.reportValidity();
-        return;
-      }
-
-      // 2. Commitment check
-      if (!checkCommitment()) {
-        commitInput.focus();
-        return;
-      }
-
-      const formData = new FormData(formEl);
-      const ruta = formEl.getAttribute('data-ruta') || 'Coaching Conviction';
-      const datos = {
-        nombre: (formData.get('nombre') || '').toString().trim(),
-        apellido: (formData.get('apellido') || '').toString().trim(),
-        correo: (formData.get('correo') || '').toString().trim(),
-        telefono: (formData.get('telefono') || '').toString().trim()
+      const syncCommit = () => {
+        const ok = commitInput.value.trim().toUpperCase() === COMMIT_WORD;
+        submitBtn.disabled = !ok;
+        if (hint) {
+          hint.classList.toggle('is-valid', ok);
+          hint.textContent = ok
+            ? 'Compromiso confirmado. Ya puedes enviar tu aplicación.'
+            : `Escribe "${COMMIT_WORD}" para desbloquear tu aplicación.`;
+        }
       };
 
-      const mailtoLink = construirMailto(ruta, datos);
+      commitInput.addEventListener('input', syncCommit);
+      syncCommit();
 
-      if (noteEl) {
-        noteEl.textContent = 'Se abrirá tu correo con la solicitud lista para enviar.';
+      submitBtn.addEventListener('click', () => {
+        const nombre = clean(form.elements.nombre?.value, 60);
+        const apellido = clean(form.elements.apellido?.value, 60);
+        const correo = clean(form.elements.correo?.value, 120);
+        const telefono = clean(form.elements.telefono?.value, 30);
+        const ruta = form.dataset.ruta || 'Coaching Conviction';
+
+        if (!nombre || !correo || !telefono || submitBtn.disabled) {
+          if (note) note.textContent = 'Completa nombre, correo, teléfono y CONVICTION.';
+          return;
+        }
+
+        const msg = [
+          `APLICACIÓN COACHING — ${ruta}`,
+          `Nombre: ${nombre} ${apellido}`.trim(),
+          `Correo: ${correo}`,
+          `Teléfono: ${telefono}`,
+          `Compromiso: ${COMMIT_WORD}`,
+        ].join('\n');
+
+        if (note) note.textContent = 'Abriendo WhatsApp…';
+        window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const openModalEl = $('.coaching-modal.is-open');
+      if (openModalEl) closeModal(openModalEl);
+    });
+  };
+
+  const initApplicationForm = () => {
+    const form = $('[data-application-form]');
+    if (!form) return;
+    const note = $('[data-form-note]', form);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = clean(form.elements.name?.value, 80);
+      const email = clean(form.elements.email?.value, 120);
+      const goal = clean(form.elements.goal?.value, 80);
+      const message = clean(form.elements.message?.value, 500);
+
+      if (!name || !email || !goal || !message) {
+        if (note) note.textContent = 'Completa todos los campos antes de enviar.';
+        return;
       }
 
-      window.location.href = mailtoLink;
+      const msg = [
+        'APLICACIÓN CONVICTION',
+        `Nombre: ${name}`,
+        `Email: ${email}`,
+        `Objetivo: ${goal}`,
+        `Cambio: ${message}`,
+      ].join('\n');
 
-      setTimeout(() => {
-        closeCoachingModal(modal);
-        formEl.reset();
-        checkCommitment();
-        if (noteEl) noteEl.textContent = '';
-      }, 1500);
+      if (note) note.textContent = 'Abriendo WhatsApp con tu aplicación…';
+      window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     });
-  }
-});
+  };
+
+  const init = () => {
+    initHeader();
+    initReveal();
+    initCoachingModals();
+    initApplicationForm();
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
