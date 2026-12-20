@@ -7,7 +7,7 @@
   const CONFIG = Object.freeze({
     product: 'Compresion T-Shirt',
     price: 22.5,
-    sizes: ['S', 'M', 'L'],
+    sizes: ['M', 'L', 'XL', '2XL'],
     defaultSize: 'M',
     colors: ['Rojo', 'Gris', 'Negro', 'Azul'],
     fallbackImages: [
